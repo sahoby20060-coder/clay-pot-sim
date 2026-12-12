@@ -69,8 +69,8 @@ header p{margin:6px 0 0;opacity:.92;font-size:15px}
 .row label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}
 .row output{color:var(--clay);font-weight:800;direction:ltr}
 input[type=range]{width:100%;height:40px;accent-color:var(--clay)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-input[type=time]{width:100%;font:600 16px Cairo,sans-serif;min-height:44px;padding:4px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);direction:ltr}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:0 14px}
+.tp{display:flex;gap:4px;direction:ltr}.tp select{flex:1 1 0;width:100%;font:600 16px Cairo,sans-serif;min-height:44px;padding:4px 6px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);direction:ltr}
 .tog{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
 .tog input{width:22px;height:22px;accent-color:var(--clay)}
 .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -109,8 +109,8 @@ input[type=time]{width:100%;font:600 16px Cairo,sans-serif;min-height:44px;paddi
 <div class="ctrl">
 <h2 data-k="cond">الظروف</h2>
 <div class="two">
-<div class="row"><label for="t0" data-k="t0">وقت صب الماء</label><input id="t0" type="time" value="14:45"></div>
-<div class="row"><label for="t1" data-k="t1">وقت النهاية</label><input id="t1" type="time" value="18:53"></div>
+<div class="row"><label data-k="t0">وقت صب الماء</label><div class="tp" id="t0" data-v="14:45"></div></div>
+<div class="row"><label data-k="t1">وقت النهاية</label><div class="tp" id="t1" data-v="18:53"></div></div>
 </div>
 <div class="row"><label for="a0"><span data-k="a0">حرارة الغرفة عند البداية</span> <output id="oA0"></output></label><input id="a0" type="range" min="5" max="50" value="20"></div>
 <div class="row"><label for="a1"><span data-k="a1">حرارة الغرفة عند النهاية</span> <output id="oA1"></output></label><input id="a1" type="range" min="5" max="50" value="15"></div>
@@ -170,6 +170,11 @@ try{lang=localStorage.getItem('potLang')||'ar'}catch(e){}
 const M=1.2,cp=4186,A=0.07,L=2.45e6,rho=1.2,cpa=1007,Le=0.87;
 const psat=T=>610.94*Math.exp(17.625*T/(T+243.04));
 const Csat=T=>psat(T)*0.018/(8.314*(T+273.15));
+function renderTP(el){const[h,m]=el.dataset.v.split(':').map(Number),h12=h%12||12,pm=h>=12;
+const o=(a,sel)=>a.map(([v,t])=>`<option value="${v}"${v==sel?' selected':''}>${t}</option>`).join('');
+el.innerHTML=`<select aria-label="hour">${o([...Array(12)].map((_,i)=>[i+1,i+1]),h12)}</select><select aria-label="minute">${o([...Array(60)].map((_,i)=>[i,String(i).padStart(2,'0')]),m)}</select><select aria-label="am pm">${o([[0,S[lang].am],[1,S[lang].pm]],pm?1:0)}</select>`;
+el.querySelectorAll('select').forEach(x=>x.addEventListener('input',()=>{const[a,b,c]=[...el.querySelectorAll('select')].map(y=>+y.value);el.dataset.v=String((a%12)+(c?12:0)).padStart(2,'0')+':'+String(b).padStart(2,'0')}))}
+['t0','t1'].forEach(id=>{const el=$(id);Object.defineProperty(el,'value',{get(){return el.dataset.v},set(v){el.dataset.v=v;renderTP(el)}})});
 const mins=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
 let curY=100,hist=[],t0m=0,idx=0,playing=false,parts=[],last=0;
 function P(){const a0=+$('a0').value,a1=+$('a1').value,RH=+$('rh').value/100,v=+$('v').value,cloth=$('cl').checked;
@@ -215,7 +220,7 @@ function setLang(l){lang=l;try{localStorage.setItem('potLang',l)}catch(e){}
 const d=document.documentElement;d.lang=l;d.dir=l==='ar'?'rtl':'ltr';document.title=S[l].title;
 document.querySelectorAll('[data-k]').forEach(e=>{const k=e.dataset.k;if(S[l][k])e.textContent=S[l][k]});
 $('tB').textContent=S[l].B;$('tAir').textContent=S[l].Air;$('tW').textContent=S[l].W;$('tWall').textContent=S[l].Wall;$('tLvl').textContent=S[l].Lvl;
-$('lAr').classList.toggle('on',l==='ar');$('lEn').classList.toggle('on',l==='en');sim()}
+renderTP($('t0'));renderTP($('t1'));$('lAr').classList.toggle('on',l==='ar');$('lEn').classList.toggle('on',l==='en');sim()}
 const set=(t0,t1,a0,a1,rh,v,cl)=>{$('t0').value=t0;$('t1').value=t1;$('a0').value=a0;$('a1').value=a1;$('rh').value=rh;$('v').value=v;$('cl').checked=cl;idx=0;sim()};
 ['t0','t1','a0','a1','rh','v','cl'].forEach(id=>$(id).addEventListener('input',sim));
 $('scrub').addEventListener('input',e=>{idx=+e.target.value;show()});
